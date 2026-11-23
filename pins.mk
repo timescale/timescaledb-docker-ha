@@ -25,7 +25,7 @@ TOOLKIT_VERSIONS?=all
 # renovate: datasource=github-releases depName=timescale/pg_textsearch
 PG_TEXTSEARCH_VERSION?=v1.6.0
 # renovate: datasource=github-releases depName=timescale/pg_vectorsearch
-PG_VECTORSEARCH_VERSION?=v0.1.0
+PG_VECTORSEARCH_VERSION?=v0.2.0
 # The Dockerfile ARG defaults repeat these two pins, so Renovate updates both.
 # renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
 PGBOUNCER_EXPORTER_VERSION?=0.9.0
