@@ -73,6 +73,36 @@ local build, the image installs every version itself.
 The scripts outside the image need `yq`, `jq` and `shellcheck`. `mise install` installs the pinned versions from
 `mise.toml`.
 
+## Pinned inputs
+
+The build downloads these inputs from outside this repository. It checks each download against a pin in this
+repository. The build stops when a download does not match its pin. When you change the version of an input, change
+its pin in the same pull request.
+
+| Input | Version | Pin | How to update |
+|---|---|---|---|
+| yq | `YQ_VERSION` in the Dockerfile | sha256 of `yq_linux_amd64` and `yq_linux_arm64`, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
+| pgbackrest_exporter | `PGBACKREST_EXPORTER_VERSION` in the Makefile and the Dockerfile | sha256 of `pgbackrest_exporter_<version>_linux_<arch>.deb` for amd64 and arm64, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
+| pgbouncer_exporter | `PGBOUNCER_EXPORTER_VERSION` in the Makefile and the Dockerfile | sha256 of `pgbouncer_exporter-<version>.linux-<arch>.tar.gz` for amd64 and arm64, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
+| VectorChord | `VECTORCHORD` in the Makefile | one line for each `postgresql-<major>-vchord_<version>-1_<arch>.deb` in `checksums/tensorchord.sha256` | Renovate changes only the version. Add the lines to its pull request. |
+| pgvecto.rs | `PGVECTO_RS` in the Makefile | one line for each `vectors-pg<major>_<version>_<arch>.deb` in `checksums/tensorchord.sha256` | Change the version and the lines by hand. |
+| pg_auth_mon, pg_stat_monitor, logerrors | `PG_AUTH_MON`, `PG_STAT_MONITOR`, `PG_LOGERRORS` in the Makefile | commit of the tag, in the `_SHA` variable on the next line | Renovate changes both. A pull request that changes only the commit means that the tag moved upstream. Find the cause before you merge it. |
+| timescaledb-docker | none | `GITHUB_TIMESCALEDB_DOCKER_REF` commit, in the Makefile and the Dockerfile | Renovate changes both in the "timescale extensions" pull request. |
+| rustup-init | rustup version in the download URL in the Dockerfile | sha256 for each architecture, in the Dockerfile | Copy the URL and the values from the Dockerfile of [rust-lang/docker-rust](https://github.com/rust-lang/docker-rust). |
+| pg_uuidv7 | `version` in its `RUN` step in the Dockerfile | sha256 of the PGXN zip `pg_uuidv7-<version>.zip`, in the same step | Change the version and the sha256 by hand. |
+| postgresql.org and packagecloud apt keys | none | key fingerprint, in the Dockerfile | A new key stops the build. Check its fingerprint against a second source, such as `keyserver.ubuntu.com`, before you change the pin. |
+
+To get the new values:
+
+```console
+# sha256 of a release file
+curl -fsSL "<release file URL>" | sha256sum
+# commit of a tag, also for an annotated tag
+gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+# fingerprint of a key file
+gpg --show-keys --with-colons <key file> | awk -F: '$1 == "fpr" { print $10; exit }'
+```
+
 ## Verify your work
 
 For every commit pushed to a branch, the "Build branch" workflow builds the image for amd64 and arm64 and runs the
