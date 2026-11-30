@@ -28,7 +28,7 @@ VECTORCHORD?=0.5.3
 TIMESCALEDB_VERSIONS?=all
 TOOLKIT_VERSIONS?=all
 # renovate: datasource=github-releases depName=timescale/pg_textsearch
-PG_TEXTSEARCH_VERSION?=v1.5.1
+PG_TEXTSEARCH_VERSION?=v1.6.0
 # renovate: datasource=github-releases depName=timescale/pg_vectorsearch
 PG_VECTORSEARCH_VERSION?=v0.1.0
 # The Dockerfile ARG defaults repeat these two pins, so Renovate updates both.
