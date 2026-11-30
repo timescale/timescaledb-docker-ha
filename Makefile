@@ -10,32 +10,11 @@ PG_MAJOR?=17
 # specifying multiple versions will allow things like pg_upgrade etc to work.
 PG_VERSIONS?=
 
-# Additional PostgreSQL extensions we want to include with specific version/commit tags
-PGVECTORSCALE_VERSIONS?=all
-POSTGIS_VERSIONS?=3
-# renovate-digest: datasource=github-tags depName=RafiaSabih/pg_auth_mon
-PG_AUTH_MON?=v5.0
-PG_AUTH_MON_SHA?=d1ca2c2a8349475f60cfde2d81f5f141d0f7c701
-# renovate-digest: datasource=github-tags depName=percona/pg_stat_monitor
-PG_STAT_MONITOR?=2.4.1
-PG_STAT_MONITOR_SHA?=33eeadf2a4b7bfe9797fbd867d506a4c0cb176db
-# renovate-digest: datasource=github-tags depName=munakoiso/logerrors
-PG_LOGERRORS?=v2.1.6
-PG_LOGERRORS_SHA?=7d2596e6e97fc277c0f2a18dc4b17d593c416fdc
-PGVECTO_RS?=0.4.0
-# renovate: datasource=github-releases depName=tensorchord/VectorChord
-VECTORCHORD?=0.5.3
-TIMESCALEDB_VERSIONS?=all
-TOOLKIT_VERSIONS?=all
-# renovate: datasource=github-releases depName=timescale/pg_textsearch
-PG_TEXTSEARCH_VERSION?=v1.6.0
-# renovate: datasource=github-releases depName=timescale/pg_vectorsearch
-PG_VECTORSEARCH_VERSION?=v0.1.0
-# The Dockerfile ARG defaults repeat these two pins, so Renovate updates both.
-# renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
-PGBOUNCER_EXPORTER_VERSION?=0.9.0
-# renovate: datasource=github-releases depName=woblerr/pgbackrest_exporter extractVersion=^v(?<version>.*)$
-PGBACKREST_EXPORTER_VERSION?=0.18.0
+# The version pins of the tools and the extensions are in pins.mk. That file is
+# not in the hash of the extension tarballs (build_scripts/extension_inputs), so
+# a new pin does not rebuild the tarballs. A variable that a tarball build reads
+# must stay in this file.
+include pins.mk
 
 # This is used to build the docker --platform, so pick amd64 or arm64
 PLATFORM?=amd64
@@ -109,12 +88,6 @@ CICD_ARCH_URL=$(CICD_URL)-$(PLATFORM)
 
 GITHUB_STEP_SUMMARY?=/dev/null
 GITHUB_OUTPUT?=/dev/null
-
-# These parameters control which entrypoints we add to the scripts
-GITHUB_DOCKERLIB_POSTGRES_REF=master
-# The Dockerfile ARG default repeats this pin, so Renovate updates both.
-# renovate-branch: datasource=git-refs depName=timescale/timescaledb-docker packageName=https://github.com/timescale/timescaledb-docker branch=main
-GITHUB_TIMESCALEDB_DOCKER_REF=bf86167470ea968e678ab1f01135acca300dacf2
 
 ALLOW_ADDING_EXTENSIONS?=true
 
@@ -263,7 +236,7 @@ endif
 # checks each one against its .sha256 file in S3.
 # It removes the local tarballs if .inputs has a different base image or hash,
 # or for a rebuild. A rebuild also removes the build cache of the current
-# builder, so the first tarball build makes a new base stage and the others use
+# builder, so the first tarball build makes a new toolchain stage and the others use
 # it. A rebuild does not fetch from S3, so the next step builds every tarball.
 .PHONY: extension-artifacts-sync
 extension-artifacts-sync:
@@ -289,7 +262,7 @@ extension-artifacts: extension-artifacts-sync # fetch or build the extension tar
 # Build one tarball from the <extension>-artifact stage, and write its .sha256
 # file and the .upload file that marks it for extension-artifacts-upload. The
 # build reads the layer cache but does not write it: a write would replace the
-# manifest the image build reads with one that has only the base layers. A
+# manifest the image build reads with one that has only the toolchain layers. A
 # rebuild does not read the layer cache. USE_DOCKER_CACHE=false uses no cache,
 # as for the image. The export goes to a directory per target, so `make -j`
 # builds do not share a file name.

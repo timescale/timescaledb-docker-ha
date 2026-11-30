@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 
 # Print a short hash of what goes into an extension tarball: the Dockerfile up
-# to the builder stage (the toolchain and the build stages), build_scripts/
+# to the base stage (the toolchain stage and the tarball stages), build_scripts/
 # without versions.yaml (the install scripts and the pinned PostgreSQL minors)
 # and the Makefile (the build arguments).
 # A new version in versions.yaml adds a tarball and does not change the others.
+# The base stage and pins.mk are not in the hash: the tarball stages build from
+# the toolchain stage, so a new pin of a tool or of another extension does not
+# change a tarball.
 # The workflows are not in the hash: they select which tarballs to build, not
 # their contents, and a hash change makes every build compile all tarballs again.
 # If a workflow starts to set a build argument, add that workflow to the hash.
@@ -25,6 +28,6 @@ done
 
 # Without this line, sed does not cut the Dockerfile and the hash changes on
 # each Dockerfile change.
-grep -q '^FROM base AS builder' Dockerfile
-sum="$({ sed '/^FROM base AS builder/,$d' Dockerfile; cat "${files[@]}"; } | sha256sum)"
+grep -q '^FROM toolchain AS base' Dockerfile
+sum="$({ sed '/^FROM toolchain AS base/,$d' Dockerfile; cat "${files[@]}"; } | sha256sum)"
 echo "${sum:0:12}"

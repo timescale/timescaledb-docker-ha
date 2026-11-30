@@ -53,9 +53,12 @@ Installing the timescaledb and toolkit versions takes most of the build time. CI
 PostgreSQL major and architecture, and keeps the tarball in the CI artifacts bucket `timescale-ci-artifacts` under
 `timescaledb-docker-ha/extension-tarballs/<base image>/<arch>/<inputs>/`: the file
 `<extension>-<version>-pg<major>.tar.gz.sha256` holds the sha256 of the tarball, and `sha256/<sha256>.tar.gz` holds
-the tarball. `<inputs>` is a hash of the Dockerfile up to the `builder` stage, of `build_scripts/` without
+the tarball. `<inputs>` is a hash of the Dockerfile up to the `base` stage, of `build_scripts/` without
 `versions.yaml` and of the `Makefile`. A change to one of them, such as a new PostgreSQL minor or Rust version,
 rebuilds every tarball. A new version in `build_scripts/versions.yaml` adds tarballs and does not change the hash.
+The tarball stages build from the `toolchain` stage of the Dockerfile. The `base` stage and `pins.mk` are not in the
+hash, so a new pin of a tool or of another extension does not rebuild the tarballs. Put a step that the tarballs do
+not need in the `base` stage, and its pin in `pins.mk`.
 The workflows are not in the hash, because they select which tarballs to build and do not change their contents. `make extension-artifacts` fetches the tarballs into `build_artifacts/<arch>/` and checks them
 against their sha256. It builds the missing ones from the `timescaledb-artifact` and `toolkit-artifact` Dockerfile
 stages. Only the "Publish images" workflow on master stores tarballs in the bucket, with `make
@@ -65,7 +68,7 @@ before the build when one of them is empty. `make extension-artifacts` removes t
 tarballs when the base image or the hash changes. The image build unpacks the tarballs it finds and installs the
 rest itself. It stops if a tarball does not match its sha256, or has a file outside the extension files of its
 PostgreSQL major. It unpacks a tarball as an unprivileged user and copies only those files into place. The first scheduled publish of each month rebuilds
-every tarball, because the hash does not include the unpinned packages of the base stage. To rebuild every tarball
+every tarball, because the hash does not include the unpinned packages of the toolchain stage. To rebuild every tarball
 for another reason, such as a change to the entry of an existing version in `versions.yaml`, run the
 "Publish images" workflow with "rebuild_extension_artifacts". Locally, `EXTENSION_ARTIFACTS_REBUILD=true` does the same and also removes the build cache of the current Docker builder. Without `EXTENSION_ARTIFACTS=true`, such as a
 local build, the image installs every version itself.
@@ -82,12 +85,12 @@ its pin in the same pull request.
 | Input | Version | Pin | How to update |
 |---|---|---|---|
 | yq | `YQ_VERSION` in the Dockerfile | sha256 of `yq_linux_amd64` and `yq_linux_arm64`, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
-| pgbackrest_exporter | `PGBACKREST_EXPORTER_VERSION` in the Makefile and the Dockerfile | sha256 of `pgbackrest_exporter_<version>_linux_<arch>.deb` for amd64 and arm64, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
-| pgbouncer_exporter | `PGBOUNCER_EXPORTER_VERSION` in the Makefile and the Dockerfile | sha256 of `pgbouncer_exporter-<version>.linux-<arch>.tar.gz` for amd64 and arm64, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
-| VectorChord | `VECTORCHORD` in the Makefile | one line for each `postgresql-<major>-vchord_<version>-1_<arch>.deb` in `checksums/tensorchord.sha256` | Renovate changes only the version. Add the lines to its pull request. |
-| pgvecto.rs | `PGVECTO_RS` in the Makefile | one line for each `vectors-pg<major>_<version>_<arch>.deb` in `checksums/tensorchord.sha256` | Change the version and the lines by hand. |
-| pg_auth_mon, pg_stat_monitor, logerrors | `PG_AUTH_MON`, `PG_STAT_MONITOR`, `PG_LOGERRORS` in the Makefile | commit of the tag, in the `_SHA` variable on the next line | Renovate changes both. A pull request that changes only the commit means that the tag moved upstream. Find the cause before you merge it. |
-| timescaledb-docker | none | `GITHUB_TIMESCALEDB_DOCKER_REF` commit, in the Makefile and the Dockerfile | Renovate changes both in the "timescale extensions" pull request. |
+| pgbackrest_exporter | `PGBACKREST_EXPORTER_VERSION` in `pins.mk` and the Dockerfile | sha256 of `pgbackrest_exporter_<version>_linux_<arch>.deb` for amd64 and arm64, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
+| pgbouncer_exporter | `PGBOUNCER_EXPORTER_VERSION` in `pins.mk` and the Dockerfile | sha256 of `pgbouncer_exporter-<version>.linux-<arch>.tar.gz` for amd64 and arm64, in the Dockerfile | Renovate changes only the version. Add both sha256 values to its pull request. |
+| VectorChord | `VECTORCHORD` in `pins.mk` | one line for each `postgresql-<major>-vchord_<version>-1_<arch>.deb` in `checksums/tensorchord.sha256` | Renovate changes only the version. Add the lines to its pull request. |
+| pgvecto.rs | `PGVECTO_RS` in `pins.mk` | one line for each `vectors-pg<major>_<version>_<arch>.deb` in `checksums/tensorchord.sha256` | Change the version and the lines by hand. |
+| pg_auth_mon, pg_stat_monitor, logerrors | `PG_AUTH_MON`, `PG_STAT_MONITOR`, `PG_LOGERRORS` in `pins.mk` | commit of the tag, in the `_SHA` variable on the next line | Renovate changes both. A pull request that changes only the commit means that the tag moved upstream. Find the cause before you merge it. |
+| timescaledb-docker | none | `GITHUB_TIMESCALEDB_DOCKER_REF` commit, in `pins.mk` and the Dockerfile | Renovate changes both in the "timescale extensions" pull request. |
 | rustup-init | rustup version in the download URL in the Dockerfile | sha256 for each architecture, in the Dockerfile | Copy the URL and the values from the Dockerfile of [rust-lang/docker-rust](https://github.com/rust-lang/docker-rust). |
 | pg_uuidv7 | `version` in its `RUN` step in the Dockerfile | sha256 of the PGXN zip `pg_uuidv7-<version>.zip`, in the same step | Change the version and the sha256 by hand. |
 | postgresql.org and packagecloud apt keys | none | key fingerprint, in the Dockerfile | A new key stops the build. Check its fingerprint against a second source, such as `keyserver.ubuntu.com`, before you change the pin. |
