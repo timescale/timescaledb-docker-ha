@@ -33,9 +33,9 @@ PG_TEXTSEARCH_VERSION?=v1.5.1
 PG_VECTORSEARCH_VERSION?=v0.1.0
 # The Dockerfile ARG defaults repeat these two pins, so Renovate updates both.
 # renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
-PGBOUNCER_EXPORTER_VERSION?=0.9.0
+PGBOUNCER_EXPORTER_VERSION?=0.12.1
 # renovate: datasource=github-releases depName=woblerr/pgbackrest_exporter extractVersion=^v(?<version>.*)$
-PGBACKREST_EXPORTER_VERSION?=0.18.0
+PGBACKREST_EXPORTER_VERSION?=0.25.0
 
 # This is used to build the docker --platform, so pick amd64 or arm64
 PLATFORM?=amd64

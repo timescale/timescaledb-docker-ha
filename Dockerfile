@@ -107,7 +107,7 @@ RUN arch="$(dpkg --print-architecture)"; \
 # pgbackrest-exporter
 # The sha256 values are for this version. Change the version and the values together.
 # renovate: datasource=github-releases depName=woblerr/pgbackrest_exporter extractVersion=^v(?<version>.*)$
-ARG PGBACKREST_EXPORTER_VERSION="0.18.0"
+ARG PGBACKREST_EXPORTER_VERSION="0.25.0"
 RUN arch="$(arch)"; [ "$arch" = aarch64 ] && arch=arm64; pkg="pgbackrest_exporter_${PGBACKREST_EXPORTER_VERSION}_linux_${arch}"; \
     case "$(dpkg --print-architecture)" in \
         amd64) sha256='2a7f4b2c29c4b6123c4f6f394c5a0933288f898595351243c2c21510d30cdf49' ;; \
@@ -130,7 +130,7 @@ RUN arch="$(arch)"; [ "$arch" = aarch64 ] && arch=arm64; pkg="pgbackrest_exporte
 # pgbouncer-exporter
 # The sha256 values are for this version. Change the version and the values together.
 # renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
-ARG PGBOUNCER_EXPORTER_VERSION="0.9.0"
+ARG PGBOUNCER_EXPORTER_VERSION="0.12.1"
 RUN pkg="pgbouncer_exporter-${PGBOUNCER_EXPORTER_VERSION}.linux-$(dpkg --print-architecture)"; \
     case "$(dpkg --print-architecture)" in \
         amd64) sha256='405a9eaf1576d262c933dc3d325444c87adc2aefca3d61cc523ce179f81dc9dd' ;; \
