@@ -89,6 +89,7 @@ its pin in the same pull request.
 | pg_auth_mon, pg_stat_monitor, logerrors | `PG_AUTH_MON`, `PG_STAT_MONITOR`, `PG_LOGERRORS` in the Makefile | commit of the tag, in the `_SHA` variable on the next line | Renovate changes both. A pull request that changes only the commit means that the tag moved upstream. Find the cause before you merge it. |
 | timescaledb-docker | none | `GITHUB_TIMESCALEDB_DOCKER_REF` commit, in the Makefile and the Dockerfile | Renovate changes both in the "timescale extensions" pull request. |
 | rustup-init | rustup version in the download URL in the Dockerfile | sha256 for each architecture, in the Dockerfile | Copy the URL and the values from the Dockerfile of [rust-lang/docker-rust](https://github.com/rust-lang/docker-rust). |
+| pg_uuidv7 | `version` in its `RUN` step in the Dockerfile | sha256 of the PGXN zip `pg_uuidv7-<version>.zip`, in the same step | Change the version and the sha256 by hand. |
 | postgresql.org and packagecloud apt keys | none | key fingerprint, in the Dockerfile | A new key stops the build. Check its fingerprint against a second source, such as `keyserver.ubuntu.com`, before you change the pin. |
 
 To get the new values:
