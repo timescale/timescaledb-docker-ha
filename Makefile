@@ -17,11 +17,11 @@ POSTGIS_VERSIONS?=3
 PG_AUTH_MON?=v3.0
 PG_AUTH_MON_SHA?=cdab237c11c98dc81dbe7bdfb2c07a80e0336640
 # renovate-digest: datasource=github-tags depName=percona/pg_stat_monitor
-PG_STAT_MONITOR?=2.2.0
-PG_STAT_MONITOR_SHA?=f334af03a6348066133c5e3a73117a5a6b982faa
+PG_STAT_MONITOR?=2.4.1
+PG_STAT_MONITOR_SHA?=33eeadf2a4b7bfe9797fbd867d506a4c0cb176db
 # renovate-digest: datasource=github-tags depName=munakoiso/logerrors
-PG_LOGERRORS?=v2.1.5
-PG_LOGERRORS_SHA?=3f8615ebbe74b17224676b226f85b9925691833a
+PG_LOGERRORS?=v2.1.6
+PG_LOGERRORS_SHA?=7d2596e6e97fc277c0f2a18dc4b17d593c416fdc
 PGVECTO_RS?=0.4.0
 # renovate: datasource=github-releases depName=tensorchord/VectorChord
 VECTORCHORD?=0.5.3
