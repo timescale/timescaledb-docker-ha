@@ -14,8 +14,8 @@ PG_VERSIONS?=
 PGVECTORSCALE_VERSIONS?=all
 POSTGIS_VERSIONS?=3
 # renovate-digest: datasource=github-tags depName=RafiaSabih/pg_auth_mon
-PG_AUTH_MON?=v3.0
-PG_AUTH_MON_SHA?=cdab237c11c98dc81dbe7bdfb2c07a80e0336640
+PG_AUTH_MON?=v5.0
+PG_AUTH_MON_SHA?=d1ca2c2a8349475f60cfde2d81f5f141d0f7c701
 # renovate-digest: datasource=github-tags depName=percona/pg_stat_monitor
 PG_STAT_MONITOR?=2.4.1
 PG_STAT_MONITOR_SHA?=33eeadf2a4b7bfe9797fbd867d506a4c0cb176db
