@@ -188,6 +188,16 @@
       automerge: false,
     },
     {
+      // VectorChord 1.x removes the scalar8 type: its upgrade script runs
+      // "DROP TYPE scalar8 CASCADE", which also drops every column of that
+      // type. Existing databases must not move to 1.x through an image update.
+      description: 'Keep VectorChord below 1.0',
+      matchDepNames: [
+        'tensorchord/VectorChord',
+      ],
+      allowedVersions: '<1.0.0',
+    },
+    {
       // The _SHA pins exist to stop a tag that moves upstream. A digest
       // update for the same tag means that the tag moved, so a person
       // checks it.
