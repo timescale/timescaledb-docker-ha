@@ -24,7 +24,7 @@ PG_LOGERRORS?=v2.1.5
 PG_LOGERRORS_SHA?=3f8615ebbe74b17224676b226f85b9925691833a
 PGVECTO_RS?=0.4.0
 # renovate: datasource=github-releases depName=tensorchord/VectorChord
-VECTORCHORD?=0.5.3
+VECTORCHORD?=1.1.1
 TIMESCALEDB_VERSIONS?=all
 TOOLKIT_VERSIONS?=all
 # renovate: datasource=github-releases depName=timescale/pg_textsearch
