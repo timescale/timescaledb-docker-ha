@@ -68,7 +68,7 @@ WORKDIR /build/
 
 # apt trusts each key below for all packages of its repository. So the build checks the
 # fingerprint of each key file before it writes the keyring.
-RUN curl -fsSL --retry 5 --retry-connrefused -o /tmp/postgresql.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc; \
+RUN curl -fsSL --retry 5 --retry-connrefused --retry-all-errors -o /tmp/postgresql.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc; \
     fpr="$(gpg --show-keys --with-colons /tmp/postgresql.asc | awk -F: '$1 == "pub" { p = 1; next } $1 == "fpr" && p { print $10; p = 0 }')"; \
     [ "$fpr" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 ] || { echo >&2 "postgresql.org key fingerprint is '${fpr}'"; exit 1; }; \
     gpg --dearmor --output /usr/share/keyrings/postgresql.keyring /tmp/postgresql.asc; \
@@ -79,7 +79,7 @@ RUN for t in deb deb-src; do \
     done
 
 # timescaledb-tune, as well as timescaledb-parallel-copy
-RUN curl -fsSL --retry 5 --retry-connrefused -o /tmp/timescaledb.asc https://packagecloud.io/timescale/timescaledb/gpgkey; \
+RUN curl -fsSL --retry 5 --retry-connrefused --retry-all-errors -o /tmp/timescaledb.asc https://packagecloud.io/timescale/timescaledb/gpgkey; \
     fpr="$(gpg --show-keys --with-colons /tmp/timescaledb.asc | awk -F: '$1 == "pub" { p = 1; next } $1 == "fpr" && p { print $10; p = 0 }')"; \
     [ "$fpr" = 1005FB68604CE9B8F6879CF759F18EDF47F24417 ] || { echo >&2 "packagecloud timescaledb key fingerprint is '${fpr}'"; exit 1; }; \
     gpg --dearmor --output /usr/share/keyrings/timescaledb.keyring /tmp/timescaledb.asc; \
@@ -105,7 +105,7 @@ RUN arch="$(dpkg --print-architecture)"; \
         arm64) sha256='89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67' ;; \
         *) echo >&2 "no yq sha256 for ${arch}"; exit 1 ;; \
     esac; \
-    curl -fsSL --retry 5 --retry-connrefused -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${arch}"; \
+    curl -fsSL --retry 5 --retry-connrefused --retry-all-errors -o /tmp/yq "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${arch}"; \
     echo "${sha256}  /tmp/yq" | sha256sum -c -; \
     install -m 755 /tmp/yq /usr/local/bin/yq; \
     rm -f /tmp/yq
@@ -268,6 +268,7 @@ RUN arch="$(arch)"; [ "$arch" = aarch64 ] && arch=arm64; pkg="pgbackrest_exporte
         --fail \
         --retry 5 \
         --retry-connrefused \
+        --retry-all-errors \
         --location \
         --output /tmp/pkg.deb \
         "https://github.com/woblerr/pgbackrest_exporter/releases/download/v${PGBACKREST_EXPORTER_VERSION}/${pkg}.deb"; \
@@ -291,6 +292,7 @@ RUN pkg="pgbouncer_exporter-${PGBOUNCER_EXPORTER_VERSION}.linux-$(dpkg --print-a
         --fail \
         --retry 5 \
         --retry-connrefused \
+        --retry-all-errors \
         --location \
         --output /tmp/pkg.tgz \
         "https://github.com/prometheus-community/pgbouncer_exporter/releases/download/v${PGBOUNCER_EXPORTER_VERSION}/${pkg}.tar.gz"; \
@@ -318,7 +320,7 @@ RUN apt-get install -y pgxnclient
 RUN version=1.7.0; \
     sha256='ad625b38e8495022c509c198e51378478d8c088c0bbb0c299c2ca68423a24ee7'; \
     zip="/tmp/pg_uuidv7-${version}.zip"; \
-    curl -fsSL --retry 5 --retry-connrefused -o "$zip" "https://api.pgxn.org/dist/pg_uuidv7/${version}/pg_uuidv7-${version}.zip"; \
+    curl -fsSL --retry 5 --retry-connrefused --retry-all-errors -o "$zip" "https://api.pgxn.org/dist/pg_uuidv7/${version}/pg_uuidv7-${version}.zip"; \
     echo "${sha256}  ${zip}" | sha256sum -c -; \
     for pg in ${PG_VERSIONS}; do \
         PATH="/usr/lib/postgresql/${pg}/bin:$PATH" pgxnclient install --pg_config "/usr/lib/postgresql/${pg}/bin/pg_config" "$zip"; \
@@ -347,6 +349,7 @@ RUN check_deb() { \
                     --fail \
                     --retry 5 \
                     --retry-connrefused \
+                    --retry-all-errors \
                     --location \
                     --output "$deb" \
                     "https://github.com/tensorchord/pgvecto.rs/releases/download/v${PGVECTO_RS}/$(basename "$deb")" && \
@@ -375,6 +378,7 @@ RUN set -ex; \
                 --fail \
                 --retry 5 \
                 --retry-connrefused \
+                --retry-all-errors \
                 --location \
                 --output "$deb" \
                 "https://github.com/tensorchord/VectorChord/releases/download/${VECTORCHORD}/$(basename "$deb")" && \
