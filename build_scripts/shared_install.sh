@@ -433,6 +433,7 @@ install_pgvectorscale() {
                  --fail \
                  --retry 5 \
                  --retry-connrefused \
+                 --retry-all-errors \
                  --location \
                  --output artifact.zip \
                  "https://github.com/timescale/pgvectorscale/releases/download/$version/pgvectorscale-$version-pg${pg}-${arch_deb}.zip"
@@ -482,6 +483,7 @@ install_pg_textsearch() {
                  --fail \
                  --retry 5 \
                  --retry-connrefused \
+                 --retry-all-errors \
                  --location \
                  --output artifact.zip \
                  "https://github.com/timescale/pg_textsearch/releases/download/${version}/${artifact}"
@@ -529,6 +531,7 @@ install_pg_vectorsearch() {
                  --fail \
                  --retry 5 \
                  --retry-connrefused \
+                 --retry-all-errors \
                  --location \
                  --output "pg_vectorsearch-${relver}.tar.gz" \
                  "https://github.com/timescale/pg_vectorsearch/releases/download/${version}/pg_vectorsearch-${relver}.tar.gz" \
