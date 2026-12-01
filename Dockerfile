@@ -26,7 +26,13 @@
 ## tools we use will be the same across the board, as most of our tools our
 ## installed using external repositories.
 ARG DOCKER_FROM=ubuntu:22.04
-FROM ${DOCKER_FROM} AS base
+
+# The toolchain stage has what a timescaledb or toolkit build needs: the
+# operating system packages, the compilers and PostgreSQL. The extension tarball
+# stages build from this stage, and build_scripts/extension_inputs hashes this
+# file up to the base stage. So a step that the tarballs do not need goes in
+# the base stage: a change there does not rebuild the tarballs.
+FROM ${DOCKER_FROM} AS toolchain
 
 SHELL ["/bin/bash", "-exu", "-o", "pipefail", "-c"]
 
@@ -103,53 +109,6 @@ RUN arch="$(dpkg --print-architecture)"; \
     echo "${sha256}  /tmp/yq" | sha256sum -c -; \
     install -m 755 /tmp/yq /usr/local/bin/yq; \
     rm -f /tmp/yq
-
-# pgbackrest-exporter
-# The sha256 values are for this version. Change the version and the values together.
-# renovate: datasource=github-releases depName=woblerr/pgbackrest_exporter extractVersion=^v(?<version>.*)$
-ARG PGBACKREST_EXPORTER_VERSION="0.18.0"
-RUN arch="$(arch)"; [ "$arch" = aarch64 ] && arch=arm64; pkg="pgbackrest_exporter_${PGBACKREST_EXPORTER_VERSION}_linux_${arch}"; \
-    case "$(dpkg --print-architecture)" in \
-        amd64) sha256='2a7f4b2c29c4b6123c4f6f394c5a0933288f898595351243c2c21510d30cdf49' ;; \
-        arm64) sha256='92b3f61de59225c845f977908827acd4134a79e8f5f21ebe858ee12ea1c30b0d' ;; \
-        *) echo >&2 "no pgbackrest_exporter sha256 for $(dpkg --print-architecture)"; exit 1 ;; \
-    esac; \
-    curl --silent \
-        --show-error \
-        --fail \
-        --retry 5 \
-        --retry-connrefused \
-        --location \
-        --output /tmp/pkg.deb \
-        "https://github.com/woblerr/pgbackrest_exporter/releases/download/v${PGBACKREST_EXPORTER_VERSION}/${pkg}.deb"; \
-    echo "${sha256}  /tmp/pkg.deb" | sha256sum -c -; \
-    cd /tmp; \
-    dpkg -i ./pkg.deb; \
-    rm -rfv /tmp/pkg.deb
-
-# pgbouncer-exporter
-# The sha256 values are for this version. Change the version and the values together.
-# renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
-ARG PGBOUNCER_EXPORTER_VERSION="0.9.0"
-RUN pkg="pgbouncer_exporter-${PGBOUNCER_EXPORTER_VERSION}.linux-$(dpkg --print-architecture)"; \
-    case "$(dpkg --print-architecture)" in \
-        amd64) sha256='405a9eaf1576d262c933dc3d325444c87adc2aefca3d61cc523ce179f81dc9dd' ;; \
-        arm64) sha256='bf6dd0bf9322eb4769017fa0c9f1a7e8d3667c42d0c752cf2244883d876c2ffb' ;; \
-        *) echo >&2 "no pgbouncer_exporter sha256 for $(dpkg --print-architecture)"; exit 1 ;; \
-    esac; \
-    curl --silent \
-        --show-error \
-        --fail \
-        --retry 5 \
-        --retry-connrefused \
-        --location \
-        --output /tmp/pkg.tgz \
-        "https://github.com/prometheus-community/pgbouncer_exporter/releases/download/v${PGBOUNCER_EXPORTER_VERSION}/${pkg}.tar.gz"; \
-    echo "${sha256}  /tmp/pkg.tgz" | sha256sum -c -; \
-    cd /tmp; \
-    tar xvzf /tmp/pkg.tgz "$pkg"/pgbouncer_exporter; \
-    mv -v /tmp/"$pkg"/pgbouncer_exporter /usr/local/bin/pgbouncer_exporter; \
-    rm -rfv /tmp/pkg.tgz /tmp/"$pkg"
 
 # forbid creation of a main cluster when package is installed
 RUN sed -ri 's/#(create_main_cluster) .*$/\1 = false/' /etc/postgresql-common/createcluster.conf
@@ -243,6 +202,103 @@ RUN packages=""; \
             postgresql-${pg}-roaringbitmap postgresql-${pg}-roaringbitmap-dbgsym"; \
     done; \
     apt-get install -y $packages
+
+# The following allows *new* files to be created, so that extensions can be added to a running container.
+# Existing files are still owned by root and have their sticky bit (the 1 in the 1775 permission mode) set,
+# and therefore cannot be overwritten or removed by the unprivileged (postgres) user.
+# This ensures the following:
+# - libraries and supporting files that have been installed *before this step* are immutable
+# - libraries and supporting files that have been installed *after this step* are mutable
+# - files owned by postgres can be overwritten in a running container
+# - new files can be added to the directories mentioned here
+# The toolkit tarball build installs as postgres, so this stage runs the script.
+# The base stage runs it again for the directories that its packages add.
+RUN /build/scripts/extension_dirs.sh ${PG_VERSIONS}
+
+# These stages build one extension version for one pg major and pack the
+# installed files. `make extension-artifacts` exports them and keeps the tarballs
+# in S3, so the builder stage only unpacks. They are not part of the image.
+# timescaledb installs as root, like in the builder stage; toolkit as postgres.
+FROM toolchain AS timescaledb-build
+ARG GITHUB_REPO=timescale/timescaledb
+# the from-source builds put this in the telemetry, like the builder stage does
+ARG INSTALL_METHOD=docker-ha
+ARG EXT_VERSION
+ARG EXT_PG
+COPY --chown=postgres:postgres build_scripts/versions.yaml /build/scripts/
+USER root
+RUN /build/scripts/install_extensions timescaledb "${EXT_VERSION}" "${EXT_PG}"
+RUN mkdir /build/out; /build/scripts/install_extensions pack timescaledb "${EXT_VERSION}" "${EXT_PG}" /build/out/extension.tar.gz
+
+FROM scratch AS timescaledb-artifact
+COPY --from=timescaledb-build /build/out/ /
+
+FROM toolchain AS toolkit-build
+ARG RUST_RELEASE=release
+ARG EXT_VERSION
+ARG EXT_PG
+COPY --chown=postgres:postgres build_scripts/versions.yaml /build/scripts/
+USER postgres
+RUN /build/scripts/install_extensions toolkit "${EXT_VERSION}" "${EXT_PG}"
+RUN mkdir /build/out; /build/scripts/install_extensions pack toolkit "${EXT_VERSION}" "${EXT_PG}" /build/out/extension.tar.gz
+
+FROM scratch AS toolkit-artifact
+COPY --from=toolkit-build /build/out/ /
+
+
+# The base stage adds the tools and the extensions that the tarballs do not
+# need. Their version pins are in pins.mk, which is not in the tarball hash.
+FROM toolchain AS base
+
+# Build args do not cross a FROM. This stage reads this again, with the same default.
+ARG PG_VERSIONS="18 17 16 15"
+
+# pgbackrest-exporter
+# The sha256 values are for this version. Change the version and the values together.
+# renovate: datasource=github-releases depName=woblerr/pgbackrest_exporter extractVersion=^v(?<version>.*)$
+ARG PGBACKREST_EXPORTER_VERSION="0.18.0"
+RUN arch="$(arch)"; [ "$arch" = aarch64 ] && arch=arm64; pkg="pgbackrest_exporter_${PGBACKREST_EXPORTER_VERSION}_linux_${arch}"; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) sha256='2a7f4b2c29c4b6123c4f6f394c5a0933288f898595351243c2c21510d30cdf49' ;; \
+        arm64) sha256='92b3f61de59225c845f977908827acd4134a79e8f5f21ebe858ee12ea1c30b0d' ;; \
+        *) echo >&2 "no pgbackrest_exporter sha256 for $(dpkg --print-architecture)"; exit 1 ;; \
+    esac; \
+    curl --silent \
+        --show-error \
+        --fail \
+        --retry 5 \
+        --retry-connrefused \
+        --location \
+        --output /tmp/pkg.deb \
+        "https://github.com/woblerr/pgbackrest_exporter/releases/download/v${PGBACKREST_EXPORTER_VERSION}/${pkg}.deb"; \
+    echo "${sha256}  /tmp/pkg.deb" | sha256sum -c -; \
+    cd /tmp; \
+    dpkg -i ./pkg.deb; \
+    rm -rfv /tmp/pkg.deb
+
+# pgbouncer-exporter
+# The sha256 values are for this version. Change the version and the values together.
+# renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
+ARG PGBOUNCER_EXPORTER_VERSION="0.9.0"
+RUN pkg="pgbouncer_exporter-${PGBOUNCER_EXPORTER_VERSION}.linux-$(dpkg --print-architecture)"; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) sha256='405a9eaf1576d262c933dc3d325444c87adc2aefca3d61cc523ce179f81dc9dd' ;; \
+        arm64) sha256='bf6dd0bf9322eb4769017fa0c9f1a7e8d3667c42d0c752cf2244883d876c2ffb' ;; \
+        *) echo >&2 "no pgbouncer_exporter sha256 for $(dpkg --print-architecture)"; exit 1 ;; \
+    esac; \
+    curl --silent \
+        --show-error \
+        --fail \
+        --retry 5 \
+        --retry-connrefused \
+        --location \
+        --output /tmp/pkg.tgz \
+        "https://github.com/prometheus-community/pgbouncer_exporter/releases/download/v${PGBOUNCER_EXPORTER_VERSION}/${pkg}.tar.gz"; \
+    echo "${sha256}  /tmp/pkg.tgz" | sha256sum -c -; \
+    cd /tmp; \
+    tar xvzf /tmp/pkg.tgz "$pkg"/pgbouncer_exporter; \
+    mv -v /tmp/"$pkg"/pgbouncer_exporter /usr/local/bin/pgbouncer_exporter; \
+    rm -rfv /tmp/pkg.tgz /tmp/"$pkg"
 
 ARG POSTGIS_VERSIONS="3"
 RUN if [ -n "${POSTGIS_VERSIONS}" ]; then \
@@ -361,29 +417,8 @@ COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh; \
     ln -s /usr/local/bin/docker-entrypoint.sh /docker-entrypoint.sh
 
-# The following allows *new* files to be created, so that extensions can be added to a running container.
-# Existing files are still owned by root and have their sticky bit (the 1 in the 1775 permission mode) set,
-# and therefore cannot be overwritten or removed by the unprivileged (postgres) user.
-# This ensures the following:
-# - libraries and supporting files that have been installed *before this step* are immutable
-# - libraries and supporting files that have been installed *after this step* are mutable
-# - files owned by postgres can be overwritten in a running container
-# - new files can be added to the directories mentioned here
-RUN for pg in ${PG_VERSIONS}; do \
-        for dir in /usr/share/doc \
-                  "$(/usr/lib/postgresql/${pg}/bin/pg_config --sharedir)/extension" \
-                  "$(/usr/lib/postgresql/${pg}/bin/pg_config --pkglibdir)" \
-                  "$(/usr/lib/postgresql/${pg}/bin/pg_config --bindir)" \
-                  "$(/usr/lib/postgresql/${pg}/bin/pg_config --includedir-server)/extension"; do \
-            install --directory "${dir}" --group postgres --mode 1775; \
-            find "${dir}" -type d -exec install --directory {} --group postgres --mode 1775 \;; \
-        done; \
-    done
-
-# required to install dbgsym packages. Only the directories change: a chgrp
-# or chmod on a file from an earlier layer copies the whole file into this layer.
-RUN mkdir -p /usr/lib/debug; \
-    find /usr/lib/debug -type d -exec chgrp postgres {} + -exec chmod g+w {} +
+# The packages above added directories. See the toolchain stage for the reason.
+RUN /build/scripts/extension_dirs.sh ${PG_VERSIONS}
 
 USER postgres
 
@@ -391,7 +426,7 @@ ENV MAKEFLAGS=-j4
 
 # pg_stat_monitor is a Query Performance Monitoring tool for PostgreSQL
 # https://github.com/percona/pg_stat_monitor
-# This clone and the two below must check out the commit that the Makefile pins for the tag.
+# This clone and the two below must check out the commit that pins.mk pins for the tag.
 # So an upstream tag that moves stops the build.
 ARG PG_STAT_MONITOR
 ARG PG_STAT_MONITOR_SHA
@@ -441,36 +476,6 @@ RUN if [ -n "${PG_LOGERRORS}" ]; then \
             PATH="/usr/lib/postgresql/${pg}/bin:${PATH}" make install; \
         done; \
     fi
-
-# These stages build one extension version for one pg major and pack the
-# installed files. `make extension-artifacts` exports them and keeps the tarballs
-# in S3, so the builder stage only unpacks. They are not part of the image.
-# timescaledb installs as root, like in the builder stage; toolkit as postgres.
-FROM base AS timescaledb-build
-ARG GITHUB_REPO=timescale/timescaledb
-# the from-source builds put this in the telemetry, like the builder stage does
-ARG INSTALL_METHOD=docker-ha
-ARG EXT_VERSION
-ARG EXT_PG
-COPY --chown=postgres:postgres build_scripts/versions.yaml /build/scripts/
-USER root
-RUN /build/scripts/install_extensions timescaledb "${EXT_VERSION}" "${EXT_PG}"
-RUN mkdir /build/out; /build/scripts/install_extensions pack timescaledb "${EXT_VERSION}" "${EXT_PG}" /build/out/extension.tar.gz
-
-FROM scratch AS timescaledb-artifact
-COPY --from=timescaledb-build /build/out/ /
-
-FROM base AS toolkit-build
-ARG RUST_RELEASE=release
-ARG EXT_VERSION
-ARG EXT_PG
-COPY --chown=postgres:postgres build_scripts/versions.yaml /build/scripts/
-USER postgres
-RUN /build/scripts/install_extensions toolkit "${EXT_VERSION}" "${EXT_PG}"
-RUN mkdir /build/out; /build/scripts/install_extensions pack toolkit "${EXT_VERSION}" "${EXT_PG}" /build/out/extension.tar.gz
-
-FROM scratch AS toolkit-artifact
-COPY --from=toolkit-build /build/out/ /
 
 
 FROM base AS builder

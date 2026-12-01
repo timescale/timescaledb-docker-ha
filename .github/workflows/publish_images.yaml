@@ -113,7 +113,7 @@ jobs:
 
       # The S3 prefix of the extension tarballs is a hash of their inputs, so a
       # build reuses them until an input changes. The hash does not include the
-      # unpinned packages of the base stage. Thus the first scheduled publish of
+      # unpinned packages of the toolchain stage. Thus the first scheduled publish of
       # each month rebuilds every tarball, and no tarball is older than about five
       # weeks. The rebuild input of a manual run does the same.
       - name: Decide on the tarball rebuild

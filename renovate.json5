@@ -65,9 +65,9 @@
       //   NAME_SHA?=<commit>
       // For an annotated tag, github-tags gives the commit, not the tag object.
       customType: 'regex',
-      description: 'Makefile tag pins with a "# renovate-digest:" comment and a _SHA pin on the next line',
+      description: 'pins.mk tag pins with a "# renovate-digest:" comment and a _SHA pin on the next line',
       managerFilePatterns: [
-        '/(^|/)Makefile$/',
+        '/(^|/)pins\\.mk$/',
       ],
       matchStrings: [
         '# renovate-digest: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n[A-Z0-9_]+\\?=(?<currentValue>[^\\s]+)\\n[A-Z0-9_]+_SHA\\?=(?<currentDigest>[0-9a-f]{40})',
@@ -82,7 +82,7 @@
       customType: 'regex',
       description: 'Commit pins that follow a branch, with a "# renovate-branch:" comment',
       managerFilePatterns: [
-        '/(^|/)Makefile$/',
+        '/(^|/)pins\\.mk$/',
         '/(^|/)Dockerfile$/',
       ],
       matchStrings: [
