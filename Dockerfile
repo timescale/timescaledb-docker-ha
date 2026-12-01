@@ -312,13 +312,18 @@ RUN if [ -n "${POSTGIS_VERSIONS}" ]; then \
 # Add a couple 3rd party extension managers to make extension additions easier
 RUN apt-get install -y pgxnclient
 
-# pg_uuidv7 is pinned for reproducible builds: pgxnclient otherwise installs the latest PGXN
-# release at build time, which can break unexpectedly. Bump deliberately.
-RUN for pg in ${PG_VERSIONS}; do \
-        for pkg in "pg_uuidv7=1.7.0"; do \
-            PATH="/usr/lib/postgresql/${pg}/bin:$PATH" pgxnclient install --pg_config "/usr/lib/postgresql/${pg}/bin/pg_config" "$pkg"; \
-        done; \
-    done
+# pgxnclient checks the PGXN zip only against a sha1 from the same server, so the build checks
+# the zip against this sha256 first. A version change needs the sha256 of the new zip.
+# The URL uses api.pgxn.org, the host of pgxnclient, so the Harden-Runner baseline already has it.
+RUN version=1.7.0; \
+    sha256='ad625b38e8495022c509c198e51378478d8c088c0bbb0c299c2ca68423a24ee7'; \
+    zip="/tmp/pg_uuidv7-${version}.zip"; \
+    curl -fsSL --retry 5 --retry-connrefused -o "$zip" "https://api.pgxn.org/dist/pg_uuidv7/${version}/pg_uuidv7-${version}.zip"; \
+    echo "${sha256}  ${zip}" | sha256sum -c -; \
+    for pg in ${PG_VERSIONS}; do \
+        PATH="/usr/lib/postgresql/${pg}/bin:$PATH" pgxnclient install --pg_config "/usr/lib/postgresql/${pg}/bin/pg_config" "$zip"; \
+    done; \
+    rm -f "$zip"
 
 # The pgvecto.rs and VectorChord steps install a .deb only when this file has exactly one
 # sha256 line for its file name. A version change needs new lines in the file.
