@@ -17,9 +17,6 @@ PG_STAT_MONITOR_SHA?=33eeadf2a4b7bfe9797fbd867d506a4c0cb176db
 # renovate-digest: datasource=github-tags depName=munakoiso/logerrors
 PG_LOGERRORS?=v2.1.6
 PG_LOGERRORS_SHA?=7d2596e6e97fc277c0f2a18dc4b17d593c416fdc
-PGVECTO_RS?=0.4.0
-# renovate: datasource=github-releases depName=tensorchord/VectorChord
-VECTORCHORD?=0.5.3
 TIMESCALEDB_VERSIONS?=all
 TOOLKIT_VERSIONS?=all
 # renovate: datasource=github-releases depName=timescale/pg_textsearch
