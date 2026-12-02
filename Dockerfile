@@ -327,69 +327,6 @@ RUN version=1.7.0; \
     done; \
     rm -f "$zip"
 
-# The pgvecto.rs and VectorChord steps install a .deb only when this file has exactly one
-# sha256 line for its file name. A version change needs new lines in the file.
-COPY checksums/tensorchord.sha256 /build/checksums/tensorchord.sha256
-
-# the strip command is due to the vectors.so size: 450mb before stripping, 12mb after
-ARG PGVECTO_RS
-RUN check_deb() { \
-        local line; \
-        line="$(awk -v f="$(basename "$1")" '$2 == f' /build/checksums/tensorchord.sha256)"; \
-        [ "$(printf '%s\n' "$line" | grep -c .)" -eq 1 ] || { echo >&2 "need exactly one sha256 line for $(basename "$1")"; return 1; }; \
-        (cd "$(dirname "$1")" && printf '%s\n' "$line" | sha256sum -c -); \
-    }; \
-    if [ -n "${PGVECTO_RS}" ]; then \
-        for pg in ${PG_VERSIONS}; do \
-            # Vecto.rs only support PostgreSQL 14..17
-            if [[ $pg -ge 14 && $pg -lt 18 ]]; then \
-                deb="$(mktemp -d)/vectors-pg${pg}_${PGVECTO_RS}_$(dpkg --print-architecture).deb"; \
-                curl --silent \
-                    --show-error \
-                    --fail \
-                    --retry 5 \
-                    --retry-connrefused \
-                    --retry-all-errors \
-                    --location \
-                    --output "$deb" \
-                    "https://github.com/tensorchord/pgvecto.rs/releases/download/v${PGVECTO_RS}/$(basename "$deb")" && \
-                check_deb "$deb" && \
-                dpkg -i "$deb" && \
-                rm -rfv "$(dirname "$deb")" && \
-                strip --strip-unneeded "/usr/lib/postgresql/${pg}/lib/vectors.so" || exit 1; \
-            fi \
-        done; \
-    fi
-
-# VectorChord (vchord) is a PostgreSQL extension designed for scalable, high-performance, and disk-efficient vector similarity search. It's the successor of pgvecto.rs
-ARG VECTORCHORD
-RUN set -ex; \
-    check_deb() { \
-        local line; \
-        line="$(awk -v f="$(basename "$1")" '$2 == f' /build/checksums/tensorchord.sha256)"; \
-        [ "$(printf '%s\n' "$line" | grep -c .)" -eq 1 ] || { echo >&2 "need exactly one sha256 line for $(basename "$1")"; return 1; }; \
-        (cd "$(dirname "$1")" && printf '%s\n' "$line" | sha256sum -c -); \
-    }; \
-    if [ -n "${VECTORCHORD}" ]; then \
-        for pg in ${PG_VERSIONS}; do \
-            deb="$(mktemp -d)/postgresql-${pg}-vchord_${VECTORCHORD}-1_$(dpkg --print-architecture).deb"; \
-            curl --silent \
-                --show-error \
-                --fail \
-                --retry 5 \
-                --retry-connrefused \
-                --retry-all-errors \
-                --location \
-                --output "$deb" \
-                "https://github.com/tensorchord/VectorChord/releases/download/${VECTORCHORD}/$(basename "$deb")" && \
-            check_deb "$deb" && \
-            dpkg -i "$deb" && \
-            rm -rfv "$(dirname "$deb")" && \
-            # 93MB before stripping, 3.5MB after
-            strip --strip-unneeded "/usr/lib/postgresql/${pg}/lib/vchord.so" || exit 1; \
-        done; \
-    fi
-
 # Some Patroni prerequisites
 # This need to be done after the PostgreSQL packages have been installed,
 # to ensure we have the preferred libpq installations etc.
@@ -626,8 +563,6 @@ ARG POSTGIS_VERSIONS
 ARG PG_AUTH_MON
 ARG PG_STAT_MONITOR
 ARG PG_LOGERRORS
-ARG PGVECTO_RS
-ARG VECTORCHORD
 ARG PGBOUNCER_EXPORTER_VERSION
 ARG PGBACKREST_EXPORTER_VERSION
 ARG BUILDER_URL
@@ -638,8 +573,6 @@ RUN /build/scripts/install_extensions versions > /.image_config; \
     echo "OSS_ONLY=\"$OSS_ONLY\"" >> /.image_config; \
     echo "PG_LOGERRORS=\"${PG_LOGERRORS}\"" >> /.image_config; \
     echo "PG_STAT_MONITOR=\"${PG_STAT_MONITOR}\"" >> /.image_config; \
-    echo "PGVECTO_RS=\"${PGVECTO_RS}\"" >> /.image_config; \
-    echo "VECTORCHORD=\"${VECTORCHORD}\"" >> /.image_config; \
     echo "POSTGIS_VERSIONS=\"${POSTGIS_VERSIONS}\"" >> /.image_config; \
     echo "PG_AUTH_MON=\"${PG_AUTH_MON}\"" >> /.image_config; \
     echo "PGBOUNCER_EXPORTER_VERSION=\"${PGBOUNCER_EXPORTER_VERSION}\"" >> /.image_config; \
