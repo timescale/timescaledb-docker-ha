@@ -33,4 +33,4 @@ PGBACKREST_EXPORTER_VERSION?=0.18.0
 GITHUB_DOCKERLIB_POSTGRES_REF=master
 # The Dockerfile ARG default repeats this pin, so Renovate updates both.
 # renovate-branch: datasource=git-refs depName=timescale/timescaledb-docker packageName=https://github.com/timescale/timescaledb-docker branch=main
-GITHUB_TIMESCALEDB_DOCKER_REF=35b6091ed8d814e688eaa685244972e94a20362f
+GITHUB_TIMESCALEDB_DOCKER_REF=9288c3fe553eac4029aa613f8bf9d2f1826577d4
