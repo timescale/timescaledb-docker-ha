@@ -106,6 +106,9 @@ timescaledb:
   2.32.2:
     pg-min: 16
     pg-max: 18
+  2.32.3:
+    pg-min: 16
+    pg-max: 18
 #   # main is the tip of timescaledb
 #   main:
 #    pg-min: 16
