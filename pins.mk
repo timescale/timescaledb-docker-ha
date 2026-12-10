@@ -25,9 +25,9 @@ PG_TEXTSEARCH_VERSION?=v1.6.1
 PG_VECTORSEARCH_VERSION?=v0.2.0
 # The Dockerfile ARG defaults repeat these two pins, so Renovate updates both.
 # renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
-PGBOUNCER_EXPORTER_VERSION?=0.9.0
+PGBOUNCER_EXPORTER_VERSION?=0.12.1
 # renovate: datasource=github-releases depName=woblerr/pgbackrest_exporter extractVersion=^v(?<version>.*)$
-PGBACKREST_EXPORTER_VERSION?=0.18.0
+PGBACKREST_EXPORTER_VERSION?=0.25.0
 
 # These parameters control which entrypoints we add to the scripts
 GITHUB_DOCKERLIB_POSTGRES_REF=master
