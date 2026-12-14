@@ -82,7 +82,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
 
       # An organization access token logs in with the organization name.
       - name: Login to Docker Hub
@@ -177,7 +177,7 @@ jobs:
         id: tarball-credentials
         if: github.ref == 'refs/heads/master'
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.EXTENSION_ARTIFACTS_ROLE_ARN }}
           aws-region: us-east-1
