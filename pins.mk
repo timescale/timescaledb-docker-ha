@@ -20,9 +20,9 @@ PG_LOGERRORS_SHA?=7d2596e6e97fc277c0f2a18dc4b17d593c416fdc
 TIMESCALEDB_VERSIONS?=all
 TOOLKIT_VERSIONS?=all
 # renovate: datasource=github-releases depName=timescale/pg_textsearch
-PG_TEXTSEARCH_VERSION?=v1.6.1
+PG_TEXTSEARCH_VERSION?=v1.7.0
 # renovate: datasource=github-releases depName=timescale/pg_vectorsearch
-PG_VECTORSEARCH_VERSION?=v0.2.0
+PG_VECTORSEARCH_VERSION?=v0.3.0
 # The Dockerfile ARG defaults repeat these two pins, so Renovate updates both.
 # renovate: datasource=github-releases depName=prometheus-community/pgbouncer_exporter extractVersion=^v(?<version>.*)$
 PGBOUNCER_EXPORTER_VERSION?=0.9.0
@@ -33,4 +33,4 @@ PGBACKREST_EXPORTER_VERSION?=0.18.0
 GITHUB_DOCKERLIB_POSTGRES_REF=master
 # The Dockerfile ARG default repeats this pin, so Renovate updates both.
 # renovate-branch: datasource=git-refs depName=timescale/timescaledb-docker packageName=https://github.com/timescale/timescaledb-docker branch=main
-GITHUB_TIMESCALEDB_DOCKER_REF=35b6091ed8d814e688eaa685244972e94a20362f
+GITHUB_TIMESCALEDB_DOCKER_REF=5880b09efb8832b10a96215ced44e50bf9f7ac7f
